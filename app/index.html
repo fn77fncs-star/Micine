@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Cine</title>
+<style>
+  :root { --fondo:#14110f; --papel:#f2e8d5; --tinta:#a89b86; --luz:#e8b04a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--papel); font-family: Georgia, "Times New Roman", serif; }
+  header { padding:4vh 5vw 1vh; }
+  h1 { margin:0; font-size:clamp(2rem,5vw,3.5rem); font-weight:400; font-style:italic; letter-spacing:.02em; }
+  header p { margin:.4em 0 0; color:var(--tinta); font-family:system-ui,sans-serif; font-size:clamp(.9rem,1.6vw,1.2rem); }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:2vw; padding:3vh 5vw 6vh; }
+  .card { text-align:left; font:inherit; color:inherit; cursor:pointer; padding:1.6em 1.4em; min-height:170px;
+          background:#201a16; border:2px solid #3a3029; border-radius:6px; display:flex; flex-direction:column; justify-content:space-between; }
+  .card .t { font-size:1.5rem; line-height:1.2; }
+  .card .d { color:var(--tinta); font-family:system-ui,sans-serif; font-size:.95rem; }
+  .card:focus, .card:hover { outline:none; border-color:var(--luz); background:#2b221b; transform:scale(1.04); transition:transform .12s; }
+  #player { position:fixed; inset:0; background:#000; z-index:5; }
+  #player[hidden] { display:none; }
+  video { width:100%; height:100%; background:#000; }
+  #cerrar { position:fixed; top:2vh; right:2vw; z-index:6; font:inherit; padding:.5em 1em; background:#000a; color:var(--papel); border:2px solid var(--tinta); border-radius:6px; }
+  #aviso { position:fixed; bottom:4vh; left:50%; transform:translateX(-50%); z-index:6; background:#000c; padding:.6em 1.2em; border-radius:6px; font-family:system-ui,sans-serif; }
+  #aviso:empty { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mi Cine</h1>
+  <p>Películas de dominio público y contenido libre</p>
+</header>
+<main id="grid"></main>
+<div id="player" hidden>
+  <video id="v" controls playsinline></video>
+  <button id="cerrar" type="button">Cerrar</button>
+  <div id="aviso"></div>
+</div>
+<script>
+const catalogo = [
+  { t:"Big Buck Bunny", d:"Animación Blender, licencia Creative Commons", u:"https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4" },
+  { t:"Sintel", d:"Animación Blender, licencia Creative Commons", u:"https://archive.org/download/Sintel/sintel-2048-surround_512kb.mp4" },
+  { t:"Tears of Steel", d:"Ciencia ficción Blender, licencia Creative Commons", u:"https://archive.org/download/TearsOfSteel/tears_of_steel_720p.mp4" },
+  { t:"La noche de los muertos vivientes", d:"Terror clásico de 1968, dominio público", u:"https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4" }
+];
+
+const grid = document.getElementById("grid");
+const player = document.getElementById("player");
+const v = document.getElementById("v");
+const aviso = document.getElementById("aviso");
+const cerrar = document.getElementById("cerrar");
+
+const cartas = catalogo.map(m => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "card";
+  b.innerHTML = `<span class="t">${m.t}</span><span class="d">${m.d}</span>`;
+  b.onclick = () => reproducir(m);
+  grid.appendChild(b);
+  return b;
+});
+cartas[0].focus();
+
+let ultimo = 0;
+function reproducir(m) {
+  ultimo = cartas.findIndex(c => c.textContent.includes(m.t));
+  aviso.textContent = "Cargando…";
+  player.hidden = false;
+  v.src = m.u;
+  v.play().catch(() => {});
+}
+function salir() {
+  v.pause(); v.removeAttribute("src"); v.load();
+  player.hidden = true; aviso.textContent = "";
+  cartas[Math.max(ultimo, 0)].focus();
+}
+v.onplaying = () => { aviso.textContent = ""; };
+v.onerror = () => { aviso.textContent = "No se pudo cargar el video. Revisa la conexión o el enlace."; };
+cerrar.onclick = salir;
+
+const columnas = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+
+document.addEventListener("keydown", e => {
+  const k = e.keyCode;
+  if (!player.hidden) {
+    if (k === 461 || k === 27 || k === 8 || k === 10009) { salir(); e.preventDefault(); }
+    else if (k === 13 || k === 415 || k === 19 || k === 463) { v.paused ? v.play() : v.pause(); e.preventDefault(); }
+    else if (k === 39 || k === 417) v.currentTime += 10;
+    else if (k === 37 || k === 412) v.currentTime -= 10;
+    return;
+  }
+  const i = cartas.indexOf(document.activeElement);
+  if (i < 0) { cartas[0].focus(); return; }
+  const c = columnas();
+  const mov = { 39:1, 37:-1, 40:c, 38:-c }[k];
+  if (mov === undefined) return;
+  if (cartas[i + mov]) cartas[i + mov].focus();
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
